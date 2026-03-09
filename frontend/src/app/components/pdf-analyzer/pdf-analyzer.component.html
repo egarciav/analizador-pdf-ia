@@ -1,0 +1,153 @@
+<div class="container">
+  <header class="header">
+    <h1>Analizador de PDF con IA</h1>
+    <p class="subtitle">Sube un documento PDF para analizar su contenido</p>
+  </header>
+
+  <div class="upload-section">
+    <div 
+      class="drop-zone"
+      [class.drag-over]="dragOver"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)">
+      
+      <div class="drop-zone-content">
+        <svg class="upload-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        
+        <h3>Arrastra tu PDF aquí</h3>
+        <p>o haz clic para buscar</p>
+        
+        <input 
+          type="file" 
+          accept="application/pdf"
+          (change)="onFileSelected($event)"
+          class="file-input"
+          id="fileInput">
+        
+        <label for="fileInput" class="browse-button">
+          Buscar Archivos
+        </label>
+        
+        <p class="file-info">Tamaño máximo: 10MB</p>
+      </div>
+    </div>
+
+    <div *ngIf="selectedFile" class="selected-file">
+      <div class="file-details">
+        <svg class="file-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <div class="file-info-text">
+          <p class="file-name">{{ selectedFile.name }}</p>
+          <p class="file-size">{{ formatFileSize(selectedFile.size) }}</p>
+        </div>
+      </div>
+      
+      <div class="action-buttons">
+        <button 
+          class="btn btn-primary" 
+          (click)="analyzePdf()"
+          [disabled]="isAnalyzing">
+          <span *ngIf="!isAnalyzing">Analizar PDF</span>
+          <span *ngIf="isAnalyzing" class="loading">
+            <span class="spinner"></span>
+            Analizando...
+          </span>
+        </button>
+        
+        <button 
+          class="btn btn-secondary" 
+          (click)="reset()"
+          [disabled]="isAnalyzing">
+          Reiniciar
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-error">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      {{ errorMessage }}
+    </div>
+  </div>
+
+  <div *ngIf="analysisResult" class="results-section">
+    <h2 class="results-title">Resultados del Análisis</h2>
+    
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="card-header">
+          <h3>Tipo de Documento</h3>
+        </div>
+        <div class="card-body">
+          <div class="document-type" [style.background-color]="getDocumentTypeColor(analysisResult.analysis.type)">
+            {{ translateDocumentType(analysisResult.analysis.type) }}
+          </div>
+          <div class="confidence-bar">
+            <div class="confidence-label">
+              <span>Confianza</span>
+              <span class="confidence-value">{{ getConfidencePercentage() }}%</span>
+            </div>
+            <div class="progress-bar">
+              <div 
+                class="progress-fill" 
+                [style.width.%]="getConfidencePercentage()"
+                [style.background-color]="getDocumentTypeColor(analysisResult.analysis.type)">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="card-header">
+          <h3>Resumen</h3>
+        </div>
+        <div class="card-body">
+          <p class="summary-text">{{ analysisResult.analysis.summary }}</p>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="card-header">
+          <h3>Palabras Clave</h3>
+        </div>
+        <div class="card-body">
+          <div class="keywords-container">
+            <span 
+              *ngFor="let keyword of analysisResult.analysis.keywords" 
+              class="keyword-tag">
+              {{ keyword }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-card" *ngIf="analysisResult.analysis.metadata">
+        <div class="card-header">
+          <h3>Metadatos del Documento</h3>
+        </div>
+        <div class="card-body">
+          <div class="metadata-grid">
+            <div class="metadata-item">
+              <span class="metadata-label">Palabras</span>
+              <span class="metadata-value">{{ analysisResult.analysis.metadata.wordCount }}</span>
+            </div>
+            <div class="metadata-item">
+              <span class="metadata-label">Caracteres</span>
+              <span class="metadata-value">{{ analysisResult.analysis.metadata.characterCount }}</span>
+            </div>
+            <div class="metadata-item">
+              <span class="metadata-label">Tiempo de Lectura</span>
+              <span class="metadata-value">{{ analysisResult.analysis.metadata.estimatedReadingTime }} min</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
